@@ -1,3 +1,25 @@
-# Adobe Experience Manager Assets Connector - PREPARATION.md
+# Adobe Experience Manager Assets Connector — Preparation
 
-Standard documentation for Adobe Experience Manager Assets Connector in Imperal Cloud.
+**Category:** C43. Digital Asset Management (DAM)  
+**Vendor URL:** https://business.adobe.com/products/experience-manager/assets/aem-assets.html  
+**Preparation status:** Specification & Architecture Validated  
+**API Documentation Reference:** Vendor Primary API Standard
+
+## 1. Product passport
+Коннектор **Adobe Experience Manager Assets** интегрирует платформу Imperal Cloud с официальным API сервиса для автоматизации задач в категории **C43. Digital Asset Management (DAM)**. Он предоставляет безопасный интерфейс к проверенным операциям вендора без использования синтетических шаблонов.
+
+## 2. Человеческая проблема
+Когда **Enterprise DAM-инженер** сталкивается с задачей: **высоконагруженное корпоративное управление миллионами медиафайлов, динамический рендеринг и интеграция с Adobe Creative Cloud**, возникает необходимость ручного переключения между интерфейсами, что замедляет работу и увеличивает риск операционных ошибок. Коннектор Adobe Experience Manager Assets переносит ключевые сценарии управления прямо в экосистему Imperal.
+
+## 3. Роли и права доступа
+- **Enterprise DAM-инженер, системный интегратор Adobe Experience Cloud**: основные пользователи, управляющие бизнес-процессами.
+- **Владелец рабочей зоны / Администратор**: отвечает за подключение коннектора и выдачу доступов.
+- **Оператор Imperal**: выполняет действия только в рамках полномочий, разрешенных API-ключом вендора.
+
+## 4. Первичный сценарий и границы
+Основной сценарий: `чтение папки ассетов -> обновление метаданных XMP (автор, копирайт) -> запуск рабочего процесса обработки`.
+
+**Границы применимости:**
+- Коннектор не хранит мастер-пароли и учетные данные третьих сторон.
+- Любые необратимые или тарифицируемые операции требуют подтверждения.
+- Соблюдаются лимиты запросов (rate limits) сервиса Adobe Experience Manager Assets.
