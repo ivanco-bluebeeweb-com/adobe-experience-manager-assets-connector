@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 DEFAULT_BASE = "https://api.aem_assets.com"
 
-class Adobe Experience Manager AssetsClient:
+class AdobeExperienceManagerAssetsClient:
     def __init__(self, api_key: str, base_url: str = ""):
         self.token = api_key
         self.base_url = (base_url.strip() if base_url else DEFAULT_BASE).rstrip("/")
