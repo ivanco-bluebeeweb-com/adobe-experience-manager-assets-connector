@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "adobe-experience-manager-assets-connector",
   "version": "0.1.0",
   "name": "Adobe Experience Manager Assets",
@@ -14,7 +14,7 @@
   "tools": [
     {
       "name": "connect_adobe_experience_manager_assets",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Connect Adobe Experience Manager Assets account via credentials.",
       "action_type": "write",
       "chain_callable": true,
       "effects": [
@@ -22,12 +22,63 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "label": {
+            "default": "",
+            "description": "Friendly connection label, e.g. Primary Adobe Experience Manager Assets.",
+            "title": "Label",
+            "type": "string"
+          },
+          "auth_token": {
+            "description": "Adobe IMS OAuth 2.0 Bearer Token with AEM Assets scope.",
+            "title": "Auth Token",
+            "type": "string"
+          },
+          "base_url": {
+            "default": "https://author-p12345-e67890.adobeaemcloud.com/api/assets",
+            "description": "Adobe Experience Manager Assets API base URL.",
+            "title": "Base Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auth_token"
+        ],
+        "title": "ConnectParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "masked_key": {
+            "title": "Masked Key",
+            "type": "string"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "masked_key",
+          "base_url",
+          "is_active"
+        ],
+        "title": "ConnectionRecord",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.connect_adobe_experience_manager_assets",
       "background": false,
@@ -37,7 +88,7 @@
     },
     {
       "name": "list_connections",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List configured Adobe Experience Manager Assets connections.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -45,12 +96,66 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "description": "Empty parameters model.",
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "masked_key": {
+                "title": "Masked Key",
+                "type": "string"
+              },
+              "base_url": {
+                "title": "Base Url",
+                "type": "string"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "masked_key",
+              "base_url",
+              "is_active"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "total"
+        ],
+        "title": "ConnectionList",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.list_connections",
       "background": false,
@@ -60,7 +165,7 @@
     },
     {
       "name": "disconnect_adobe_experience_manager_assets",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Disconnect Adobe Experience Manager Assets account and delete stored credentials.",
       "action_type": "destructive",
       "chain_callable": true,
       "effects": [
@@ -68,12 +173,34 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.disconnect_adobe_experience_manager_assets",
       "background": false,
@@ -83,7 +210,7 @@
     },
     {
       "name": "list_assets",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List digital assets in Adobe Experience Manager Assets DAM.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -91,12 +218,131 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Max assets to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Search keyword or tag filter.",
+            "title": "Query"
+          }
+        },
+        "title": "ListAssetsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "AssetRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "content_type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Content Type"
+              },
+              "file_size_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": 0,
+                "title": "File Size Bytes"
+              },
+              "thumbnail_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Thumbnail Url"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "raw": {
+                "additionalProperties": true,
+                "title": "Raw",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "title": "AssetRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/$defs/AssetRecord"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assets",
+          "total"
+        ],
+        "title": "AssetList",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.list_assets",
       "background": false,
@@ -106,7 +352,7 @@
     },
     {
       "name": "get_asset",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Get details of one digital asset in Adobe Experience Manager Assets.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -114,12 +360,95 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "asset_id": {
+            "description": "Unique asset identifier.",
+            "title": "Asset Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id"
+        ],
+        "title": "GetAssetParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Content Type"
+          },
+          "file_size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "File Size Bytes"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thumbnail Url"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AssetRecord",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.get_asset",
       "background": false,
@@ -129,7 +458,7 @@
     },
     {
       "name": "list_collections",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List albums or collections in Adobe Experience Manager Assets.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -137,12 +466,67 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ListCollectionsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "CollectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "asset_count": {
+                "default": 0,
+                "title": "Asset Count",
+                "type": "integer"
+              },
+              "raw": {
+                "additionalProperties": true,
+                "title": "Raw",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "title": "CollectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "collections": {
+            "items": {
+              "$ref": "#/$defs/CollectionRecord"
+            },
+            "title": "Collections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collections",
+          "total"
+        ],
+        "title": "CollectionList",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.list_collections",
       "background": false,
@@ -152,7 +536,7 @@
     },
     {
       "name": "audit_dam_health",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Audit Adobe Experience Manager Assets digital asset library health and type distribution.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -160,12 +544,72 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Max assets to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Search keyword or tag filter.",
+            "title": "Query"
+          }
+        },
+        "title": "ListAssetsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "connection_ok": {
+            "title": "Connection Ok",
+            "type": "boolean"
+          },
+          "total_assets_sampled": {
+            "title": "Total Assets Sampled",
+            "type": "integer"
+          },
+          "asset_types_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Asset Types Distribution",
+            "type": "object"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "connection_ok",
+          "total_assets_sampled",
+          "summary"
+        ],
+        "title": "DamHealthRecord",
+        "type": "object"
       },
       "event": "adobe-experience-manager-assets-connector.audit_dam_health",
       "background": false,
@@ -177,7 +621,7 @@
   "signals": [],
   "schedules": [],
   "required_scopes": [],
-  "icon_size_bytes": 545,
+  "icon_size_bytes": 247,
   "lifecycle": {
     "health_check": {
       "interval_sec": 60
@@ -191,16 +635,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
-    },
-    {
-      "panel_id": "__aem_assets_settings",
-      "slot": "center",
-      "title": "",
-      "tree": {},
-      "icon": "",
-      "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
